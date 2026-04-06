@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Tummy Tracker</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --black: #111;
+      --white: #f5f5f0;
+      --accent: #ff5722;
+      --border: 3px solid var(--black);
+      --border-thick: 5px solid var(--black);
+
+      /* Pain color scheme — 5-tier traffic light */
+      --pain-1: #4caf50;  /* 1-2: green — no/minimal pain */
+      --pain-2: #8bc34a;  /* 3-4: lime — mild */
+      --pain-3: #ffc107;  /* 5-6: amber — moderate */
+      --pain-4: #ff5722;  /* 7-8: orange-red — strong */
+      --pain-5: #b71c1c;  /* 9-10: deep red — severe */
+    }
+
+    body {
+      font-family: 'Space Mono', monospace;
+      background: var(--white);
+      color: var(--black);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* --- SCREENS --- */
+    .screen {
+      display: none;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding: 20px 16px 100px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* --- HOME SCREEN --- */
+    .home-header {
+      border-bottom: var(--border-thick);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    .home-header h1 {
+      font-size: 2rem;
+      text-transform: uppercase;
+      letter-spacing: -1px;
+      line-height: 1.1;
+    }
+    .home-header .date {
+      font-size: 0.85rem;
+      margin-top: 8px;
+      opacity: 0.6;
+    }
+
+    .meal-card {
+      border: var(--border-thick);
+      padding: 20px;
+      margin-bottom: 16px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s;
+      background: var(--white);
+    }
+    .meal-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--black);
+    }
+    .meal-card:active {
+      transform: translate(0, 0);
+      box-shadow: none;
+    }
+    .meal-card .meal-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+    .meal-card h2 {
+      font-size: 1.3rem;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+    }
+    .meal-card .meal-time {
+      font-size: 0.75rem;
+      opacity: 0.5;
+      margin-top: 4px;
+    }
+    .meal-card .status {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 28px;
+      height: 28px;
+      border: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+    }
+    .meal-card .status.done {
+      background: var(--black);
+      color: var(--white);
+    }
+
+    /* --- MEAL SCREEN --- */
+    .screen-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: var(--border-thick);
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+    }
+    .back-btn {
+      width: 44px;
+      height: 44px;
+      border: var(--border);
+      background: var(--white);
+      font-family: inherit;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .back-btn:active {
+      background: var(--black);
+      color: var(--white);
+    }
+    .screen-header h1 {
+      font-size: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+    }
+
+    .field-group {
+      margin-bottom: 28px;
+    }
+    .field-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+
+    /* --- SLIDERS --- */
+    .slider-container {
+      position: relative;
+      padding: 0 4px;
+    }
+    .slider-value {
+      font-size: 3rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 8px;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.5;
+      margin-top: 6px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 48px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      background: var(--black);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 36px;
+      height: 36px;
+      background: var(--white);
+      border: var(--border-thick);
+      margin-top: -14px;
+      cursor: grab;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      background: var(--black);
+      border: none;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 36px;
+      height: 36px;
+      background: var(--white);
+      border: var(--border-thick);
+      border-radius: 0;
+      cursor: grab;
+    }
+
+    /* --- TEXTAREA --- */
+    .meal-input {
+      width: 100%;
+      min-height: 120px;
+      border: var(--border-thick);
+      padding: 14px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.95rem;
+      background: var(--white);
+      color: var(--black);
+      resize: vertical;
+    }
+    .meal-input::placeholder {
+      color: var(--black);
+      opacity: 0.3;
+    }
+    .meal-input:focus {
+      outline: none;
+      box-shadow: 4px 4px 0 var(--black);
+    }
+
+    /* --- SAVE BUTTON --- */
+    .save-btn {
+      width: 100%;
+      padding: 18px;
+      border: var(--border-thick);
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Space Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .save-btn:active {
+      background: var(--accent);
+      color: var(--white);
+      border-color: var(--accent);
+    }
+
+    /* --- BOTTOM NAV --- */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--white);
+      border-top: var(--border-thick);
+      display: flex;
+      z-index: 100;
+    }
+    .nav-item {
+      flex: 1;
+      padding: 12px 0;
+      text-align: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-right: var(--border);
+    }
+    .nav-item:last-child {
+      border-right: none;
+    }
+    .nav-item .nav-icon {
+      font-size: 1.3rem;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .nav-item.active {
+      background: var(--black);
+      color: var(--white);
+    }
+
+    /* --- SUMMARY SCREEN --- */
+    .summary-card {
+      border: var(--border-thick);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .summary-card h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--black);
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 0.85rem;
+    }
+    .summary-row .label {
+      opacity: 0.6;
+    }
+    .summary-row .value {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .summary-meal {
+      font-size: 0.8rem;
+      margin-top: 8px;
+      padding: 10px;
+      background: var(--black);
+      color: var(--white);
+      line-height: 1.4;
+    }
+    .no-data {
+      opacity: 0.3;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    /* --- PAIN COLOR BAR on summary --- */
+    .pain-bar {
+      height: 6px;
+      margin-top: 4px;
+    }
+
+    /* --- COLOR LEGEND --- */
+    .legend {
+      border: var(--border-thick);
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    .legend h3 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 0.75rem;
+    }
+    .legend-swatch {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--black);
+      flex-shrink: 0;
+    }
+
+    /* --- MONTHLY OVERVIEW --- */
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .month-nav h2 {
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+    }
+    .month-btn {
+      width: 44px;
+      height: 44px;
+      border: var(--border);
+      background: var(--white);
+      font-family: inherit;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .month-btn:active {
+      background: var(--black);
+      color: var(--white);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 24px;
+    }
+    .cal-header {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 6px 0;
+      font-weight: 700;
+      opacity: 0.4;
+    }
+    .cal-day {
+      border: 2px solid var(--black);
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .cal-day.empty {
+      border-color: transparent;
+      cursor: default;
+    }
+    .cal-day.today {
+      border-width: 4px;
+    }
+    .cal-day-num {
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 2px 4px;
+      line-height: 1;
+    }
+    .cal-day-block {
+      flex: 1;
+      margin: 2px;
+    }
+    .cal-day.empty .cal-day-block {
+      display: none;
+    }
+    .cal-no-data {
+      flex: 1;
+      background: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.06) 2px,
+        rgba(0,0,0,0.06) 4px
+      );
+    }
+
+
+    /* --- WIREFRAME NOTE --- */
+    .wireframe-badge {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      background: var(--accent);
+      color: white;
+      padding: 4px 10px;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      z-index: 200;
+      font-family: 'Space Mono', monospace;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wireframe-badge">Wireframe v2</div>
+
+<!-- ===== HOME SCREEN ===== -->
+<div class="screen active" id="screen-home">
+  <div class="home-header">
+    <h1>Tummy<br>Tracker</h1>
+    <div class="date" id="today-date"></div>
+  </div>
+
+  <div id="home-content"></div>
+</div>
+
+<!-- ===== BREAKFAST SCREEN ===== -->
+<div class="screen" id="screen-breakfast">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('home')">&larr;</button>
+    <h1>&#9749; Breakfast</h1>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Tummy pain</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-pain-b">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-pain-b"
+        oninput="updatePainSlider('pain-b', this.value)">
+      <div class="slider-labels"><span>No pain</span><span>Very painful</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Stress level</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-stress-b">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-stress-b"
+        oninput="document.getElementById('val-stress-b').textContent = this.value">
+      <div class="slider-labels"><span>Relaxed</span><span>Very stressed</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">How did you sleep?</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-sleep">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-sleep"
+        oninput="document.getElementById('val-sleep').textContent = this.value">
+      <div class="slider-labels"><span>Terrible</span><span>Amazing</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">What did you eat?</div>
+    <textarea class="meal-input" id="meal-b" placeholder="e.g. toast with butter, glass of milk..."></textarea>
+  </div>
+
+  <button class="save-btn" onclick="save('breakfast')">Save Breakfast</button>
+</div>
+
+<!-- ===== LUNCH SCREEN ===== -->
+<div class="screen" id="screen-lunch">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('home')">&larr;</button>
+    <h1>&#9728; Lunch</h1>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Tummy pain</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-pain-l">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-pain-l"
+        oninput="updatePainSlider('pain-l', this.value)">
+      <div class="slider-labels"><span>No pain</span><span>Very painful</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Stress level</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-stress-l">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-stress-l"
+        oninput="document.getElementById('val-stress-l').textContent = this.value">
+      <div class="slider-labels"><span>Relaxed</span><span>Very stressed</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">What did you eat?</div>
+    <textarea class="meal-input" id="meal-l" placeholder="e.g. pasta with tomato sauce, apple..."></textarea>
+  </div>
+
+  <button class="save-btn" onclick="save('lunch')">Save Lunch</button>
+</div>
+
+<!-- ===== DINNER SCREEN ===== -->
+<div class="screen" id="screen-dinner">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('home')">&larr;</button>
+    <h1>&#9789; Dinner</h1>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Tummy pain</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-pain-d">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-pain-d"
+        oninput="updatePainSlider('pain-d', this.value)">
+      <div class="slider-labels"><span>No pain</span><span>Very painful</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Stress level</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-stress-d">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-stress-d"
+        oninput="document.getElementById('val-stress-d').textContent = this.value">
+      <div class="slider-labels"><span>Relaxed</span><span>Very stressed</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">What did you eat?</div>
+    <textarea class="meal-input" id="meal-d" placeholder="e.g. rice with chicken, salad..."></textarea>
+  </div>
+
+  <button class="save-btn" onclick="save('dinner')">Save Dinner</button>
+</div>
+
+<!-- ===== EXTRA CHECK-IN SCREEN ===== -->
+<div class="screen" id="screen-extra">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('home')">&larr;</button>
+    <h1>&#10010; Extra check-in</h1>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Tummy pain</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-pain-x">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-pain-x"
+        oninput="updatePainSlider('pain-x', this.value)">
+      <div class="slider-labels"><span>No pain</span><span>Very painful</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">Stress level</div>
+    <div class="slider-container">
+      <div class="slider-value" id="val-stress-x">5</div>
+      <input type="range" min="1" max="10" value="5" id="slider-stress-x"
+        oninput="document.getElementById('val-stress-x').textContent = this.value">
+      <div class="slider-labels"><span>Relaxed</span><span>Very stressed</span></div>
+    </div>
+  </div>
+
+  <div class="field-group">
+    <div class="field-label">What's going on?</div>
+    <textarea class="meal-input" id="note-x" placeholder="e.g. snack, feeling unwell, after sports..."></textarea>
+  </div>
+
+  <button class="save-btn" onclick="saveExtra()">Save check-in</button>
+</div>
+
+<!-- ===== MONTHLY OVERVIEW SCREEN ===== -->
+<div class="screen" id="screen-monthly">
+  <div class="screen-header">
+    <h1>Monthly Overview</h1>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <h3>Pain scale</h3>
+    <div class="legend-row">
+      <div class="legend-swatch" style="background: var(--pain-1);"></div>
+      <span>1-2 &mdash; No / minimal pain</span>
+    </div>
+    <div class="legend-row">
+      <div class="legend-swatch" style="background: var(--pain-2);"></div>
+      <span>3-4 &mdash; Mild pain</span>
+    </div>
+    <div class="legend-row">
+      <div class="legend-swatch" style="background: var(--pain-3);"></div>
+      <span>5-6 &mdash; Moderate pain</span>
+    </div>
+    <div class="legend-row">
+      <div class="legend-swatch" style="background: var(--pain-4);"></div>
+      <span>7-8 &mdash; Strong pain</span>
+    </div>
+    <div class="legend-row">
+      <div class="legend-swatch" style="background: var(--pain-5);"></div>
+      <span>9-10 &mdash; Severe pain</span>
+    </div>
+  </div>
+
+  <!-- Month navigation -->
+  <div class="month-nav">
+    <button class="month-btn" onclick="changeMonth(-1)">&larr;</button>
+    <h2 id="month-label"></h2>
+    <button class="month-btn" onclick="changeMonth(1)">&rarr;</button>
+  </div>
+
+  <!-- Calendar -->
+  <div class="calendar-grid" id="calendar-grid"></div>
+
+  </div>
+
+<!-- ===== DAY SUMMARY SCREEN ===== -->
+<div class="screen" id="screen-day">
+  <div class="screen-header">
+    <button class="back-btn" onclick="goTo('monthly')">&larr;</button>
+    <h1 id="day-screen-title"></h1>
+  </div>
+  <div id="day-screen-content"></div>
+</div>
+
+<!-- ===== BOTTOM NAV ===== -->
+<div class="bottom-nav">
+  <button class="nav-item active" id="nav-home" onclick="goTo('home')">
+    <span class="nav-icon">&#9776;</span>Today
+  </button>
+  <button class="nav-item" id="nav-monthly" onclick="goTo('monthly')">
+    <span class="nav-icon">&#9783;</span>Month
+  </button>
+</div>
+
+<script>
+  // ===== STATE =====
+  const data = {
+    breakfast: null,
+    lunch: null,
+    dinner: null,
+    extras: [],
+  };
+
+  // Demo data for monthly overview (keyed by YYYY-MM-DD)
+  const history = generateDemoData();
+
+  let currentMonth = new Date().getMonth();
+  let currentYear = new Date().getFullYear();
+
+  // ===== PAIN COLOR HELPER =====
+  function painColor(val) {
+    if (val <= 2) return getComputedStyle(document.documentElement).getPropertyValue('--pain-1').trim();
+    if (val <= 4) return getComputedStyle(document.documentElement).getPropertyValue('--pain-2').trim();
+    if (val <= 6) return getComputedStyle(document.documentElement).getPropertyValue('--pain-3').trim();
+    if (val <= 8) return getComputedStyle(document.documentElement).getPropertyValue('--pain-4').trim();
+    return getComputedStyle(document.documentElement).getPropertyValue('--pain-5').trim();
+  }
+
+  function painColorVar(val) {
+    if (val <= 2) return 'var(--pain-1)';
+    if (val <= 4) return 'var(--pain-2)';
+    if (val <= 6) return 'var(--pain-3)';
+    if (val <= 8) return 'var(--pain-4)';
+    return 'var(--pain-5)';
+  }
+
+  // ===== DAY PAIN SCORE (for monthly overview) =====
+  // If any meal pain >= 6, use the highest score; otherwise use the average
+  function dayPainScore(dayData) {
+    const scores = ['breakfast', 'lunch', 'dinner']
+      .filter(m => dayData[m])
+      .map(m => dayData[m].pain);
+    if (dayData.extras) {
+      dayData.extras.forEach(x => scores.push(x.pain));
+    }
+    if (scores.length === 0) return 0;
+    const max = Math.max(...scores);
+    if (max >= 6) return max;
+    return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+  }
+
+  // ===== UPDATE PAIN SLIDER WITH COLOR =====
+  function updatePainSlider(id, val) {
+    const el = document.getElementById('val-' + id);
+    el.textContent = val;
+    el.style.color = painColor(parseInt(val));
+  }
+
+  // Init pain slider colors on load
+  document.querySelectorAll('[id^="val-pain-"]').forEach(el => {
+    el.style.color = painColor(parseInt(el.textContent));
+  });
+
+  // ===== SET TODAY'S DATE =====
+  const today = new Date();
+  document.getElementById('today-date').textContent =
+    today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  // ===== NAVIGATION =====
+  function goTo(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + screen).classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (screen === 'home' || screen === 'breakfast' || screen === 'lunch' || screen === 'dinner' || screen === 'extra') {
+      document.getElementById('nav-home').classList.add('active');
+      if (screen === 'home') renderHome();
+    } else if (screen === 'monthly' || screen === 'day') {
+      document.getElementById('nav-monthly').classList.add('active');
+      if (screen === 'monthly') renderCalendar();
+    }
+
+    window.scrollTo(0, 0);
+  }
+
+  // ===== SAVE MEAL DATA =====
+  function save(meal) {
+    const suffix = meal === 'breakfast' ? 'b' : meal === 'lunch' ? 'l' : 'd';
+
+    const entry = {
+      pain: parseInt(document.getElementById('slider-pain-' + suffix).value),
+      stress: parseInt(document.getElementById('slider-stress-' + suffix).value),
+      food: document.getElementById('meal-' + suffix).value.trim(),
+    };
+
+    if (meal === 'breakfast') {
+      entry.sleep = parseInt(document.getElementById('slider-sleep').value);
+    }
+
+    data[meal] = entry;
+
+    // Also store in history for monthly view
+    const key = today.toISOString().slice(0, 10);
+    if (!history[key]) history[key] = {};
+    history[key][meal] = entry;
+
+    goTo('home');
+  }
+
+  // ===== SAVE EXTRA CHECK-IN =====
+  function saveExtra() {
+    const entry = {
+      pain: parseInt(document.getElementById('slider-pain-x').value),
+      stress: parseInt(document.getElementById('slider-stress-x').value),
+      note: document.getElementById('note-x').value.trim(),
+      time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    data.extras.push(entry);
+
+    // Store in history
+    const key = today.toISOString().slice(0, 10);
+    if (!history[key]) history[key] = {};
+    if (!history[key].extras) history[key].extras = [];
+    history[key].extras.push(entry);
+
+    // Reset form for next use
+    document.getElementById('slider-pain-x').value = 5;
+    document.getElementById('val-pain-x').textContent = '5';
+    document.getElementById('val-pain-x').style.color = painColor(5);
+    document.getElementById('slider-stress-x').value = 5;
+    document.getElementById('val-stress-x').textContent = '5';
+    document.getElementById('note-x').value = '';
+
+    goTo('home');
+  }
+
+  // ===== RENDER HOME (combined entry cards + summaries) =====
+  function renderHome() {
+    const container = document.getElementById('home-content');
+    const meals = [
+      { key: 'breakfast', label: 'Breakfast', icon: '&#9749;', time: 'Morning check-in + sleep' },
+      { key: 'lunch', label: 'Lunch', icon: '&#9728;', time: 'Midday check-in' },
+      { key: 'dinner', label: 'Dinner', icon: '&#9789;', time: 'Evening check-in' },
+    ];
+
+    let html = '';
+
+    meals.forEach(m => {
+      const d = data[m.key];
+
+      if (!d) {
+        // Not yet logged — show entry card
+        html += `<div class="meal-card" onclick="goTo('${m.key}')">
+          <div class="meal-icon">${m.icon}</div>
+          <h2>${m.label}</h2>
+          <div class="meal-time">${m.time}</div>
+        </div>`;
+      } else {
+        // Logged — show summary card (tappable to edit)
+        const painBg = painColorVar(d.pain);
+        html += `<div class="summary-card" onclick="goTo('${m.key}')" style="cursor:pointer;">`;
+        html += `<h3>${m.icon} ${m.label}</h3>`;
+        html += `<div class="summary-row">
+          <span class="label">Pain</span>
+          <span class="value" style="color: ${painColor(d.pain)}">${d.pain}/10</span>
+        </div>`;
+        html += `<div class="pain-bar" style="background: ${painBg};"></div>`;
+        html += `<div class="summary-row"><span class="label">Stress</span><span class="value">${d.stress}/10</span></div>`;
+        if (d.sleep !== undefined) {
+          html += `<div class="summary-row"><span class="label">Sleep</span><span class="value">${d.sleep}/10</span></div>`;
+        }
+        if (d.food) {
+          html += `<div class="summary-meal">${d.food}</div>`;
+        }
+        html += `</div>`;
+      }
+    });
+
+    // Extra check-ins
+    data.extras.forEach((x, i) => {
+      html += `<div class="summary-card">`;
+      html += `<h3>&#10010; Extra (${x.time})</h3>`;
+      html += `<div class="summary-row">
+        <span class="label">Pain</span>
+        <span class="value" style="color: ${painColor(x.pain)}">${x.pain}/10</span>
+      </div>`;
+      html += `<div class="pain-bar" style="background: ${painColorVar(x.pain)};"></div>`;
+      html += `<div class="summary-row"><span class="label">Stress</span><span class="value">${x.stress}/10</span></div>`;
+      if (x.note) {
+        html += `<div class="summary-meal">${x.note}</div>`;
+      }
+      html += `</div>`;
+    });
+
+    // Add extra check-in button
+    html += `<div class="meal-card" onclick="goTo('extra')" style="border-style: dashed; text-align: center;">
+      <div class="meal-icon">&#10010;</div>
+      <h2>Extra check-in</h2>
+      <div class="meal-time">Log pain outside of meals</div>
+    </div>`;
+
+    container.innerHTML = html;
+  }
+
+  // ===== MONTHLY CALENDAR =====
+  function changeMonth(delta) {
+    currentMonth += delta;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const monthNames = ['January','February','March','April','May','June',
+      'July','August','September','October','November','December'];
+    document.getElementById('month-label').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+
+    const grid = document.getElementById('calendar-grid');
+    let html = '';
+
+    // Day-of-week headers (Mon first)
+    const days = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+    days.forEach(d => { html += `<div class="cal-header">${d}</div>`; });
+
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    const lastDay = new Date(currentYear, currentMonth + 1, 0);
+    const totalDays = lastDay.getDate();
+
+    // getDay(): 0=Sun. Convert to Mon=0
+    let startOffset = (firstDay.getDay() + 6) % 7;
+
+    // Empty cells before first day
+    for (let i = 0; i < startOffset; i++) {
+      html += `<div class="cal-day empty"></div>`;
+    }
+
+    const todayStr = today.toISOString().slice(0, 10);
+
+    for (let d = 1; d <= totalDays; d++) {
+      const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isToday = dateStr === todayStr;
+      const dayData = history[dateStr];
+
+      html += `<div class="cal-day${isToday ? ' today' : ''}" onclick="showDay('${dateStr}')">`;
+      html += `<div class="cal-day-num">${d}</div>`;
+
+      if (dayData) {
+        const score = dayPainScore(dayData);
+        html += `<div class="cal-day-block" style="background: ${painColorVar(score)};"></div>`;
+      } else {
+        html += `<div class="cal-no-data"></div>`;
+      }
+
+      html += `</div>`;
+    }
+
+    grid.innerHTML = html;
+
+    // Hide day detail when switching months
+    document.getElementById('day-detail').classList.remove('visible');
+  }
+
+  function showDay(dateStr) {
+    const todayStr = today.toISOString().slice(0, 10);
+
+    // If it's today, go to the home screen
+    if (dateStr === todayStr) {
+      goTo('home');
+      return;
+    }
+
+    const dayData = history[dateStr];
+    const dateObj = new Date(dateStr + 'T12:00:00');
+    const title = dateObj.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+    document.getElementById('day-screen-title').textContent = title;
+
+    const container = document.getElementById('day-screen-content');
+
+    if (!dayData) {
+      container.innerHTML = '<div class="no-data" style="padding: 40px 0; text-align: center;">No data logged for this day</div>';
+    } else {
+      // Day score header
+      const score = dayPainScore(dayData);
+      const allScores = ['breakfast', 'lunch', 'dinner'].filter(m => dayData[m]).map(m => dayData[m].pain);
+      if (dayData.extras) dayData.extras.forEach(x => allScores.push(x.pain));
+      const max = Math.max(...allScores);
+      const avg = Math.round(allScores.reduce((a, b) => a + b, 0) / allScores.length);
+      const usedMax = max >= 6;
+
+      let html = `<div class="summary-card" style="background: ${painColorVar(score)}; color: var(--white); border-color: ${painColorVar(score)};">
+        <h3 style="color: var(--white); border-color: rgba(255,255,255,0.3);">Day score</h3>
+        <div style="font-size: 2.5rem; font-weight: 700; text-align: center; padding: 8px 0;">${score}/10</div>
+        <div style="text-align: center; font-size: 0.7rem; opacity: 0.7; text-transform: uppercase;">${usedMax ? 'Worst score (avg was ' + avg + ')' : 'Average across entries'}</div>
+      </div>`;
+
+      // Per-meal summary cards
+      const meals = [
+        { key: 'breakfast', label: 'Breakfast', icon: '&#9749;' },
+        { key: 'lunch', label: 'Lunch', icon: '&#9728;' },
+        { key: 'dinner', label: 'Dinner', icon: '&#9789;' },
+      ];
+
+      meals.forEach(m => {
+        const d = dayData[m.key];
+        if (!d) {
+          html += `<div class="summary-card"><h3>${m.icon} ${m.label}</h3><div class="no-data">Not logged</div></div>`;
+        } else {
+          html += `<div class="summary-card">`;
+          html += `<h3>${m.icon} ${m.label}</h3>`;
+          html += `<div class="summary-row">
+            <span class="label">Pain</span>
+            <span class="value" style="color: ${painColor(d.pain)}">${d.pain}/10</span>
+          </div>`;
+          html += `<div class="pain-bar" style="background: ${painColorVar(d.pain)};"></div>`;
+          html += `<div class="summary-row"><span class="label">Stress</span><span class="value">${d.stress}/10</span></div>`;
+          if (d.sleep !== undefined) {
+            html += `<div class="summary-row"><span class="label">Sleep</span><span class="value">${d.sleep}/10</span></div>`;
+          }
+          if (d.food) {
+            html += `<div class="summary-meal">${d.food}</div>`;
+          }
+          html += `</div>`;
+        }
+      });
+
+      // Extra check-ins
+      if (dayData.extras) {
+        dayData.extras.forEach(x => {
+          html += `<div class="summary-card">`;
+          html += `<h3>&#10010; Extra${x.time ? ' (' + x.time + ')' : ''}</h3>`;
+          html += `<div class="summary-row">
+            <span class="label">Pain</span>
+            <span class="value" style="color: ${painColor(x.pain)}">${x.pain}/10</span>
+          </div>`;
+          html += `<div class="pain-bar" style="background: ${painColorVar(x.pain)};"></div>`;
+          html += `<div class="summary-row"><span class="label">Stress</span><span class="value">${x.stress}/10</span></div>`;
+          if (x.note) {
+            html += `<div class="summary-meal">${x.note}</div>`;
+          }
+          html += `</div>`;
+        });
+      }
+
+      container.innerHTML = html;
+    }
+
+    goTo('day');
+  }
+
+  // ===== DEMO DATA GENERATOR =====
+  function generateDemoData() {
+    const h = {};
+    const now = new Date();
+    const foods = {
+      breakfast: ['oatmeal with berries', 'toast and eggs', 'yogurt with granola', 'cereal with milk', 'pancakes', 'banana and peanut butter toast'],
+      lunch: ['pasta with cheese', 'sandwich and soup', 'rice and chicken', 'salad with bread', 'pizza slice and juice', 'noodle soup'],
+      dinner: ['grilled fish and veggies', 'spaghetti bolognese', 'rice and curry', 'burger and fries', 'stir-fry noodles', 'soup and bread rolls'],
+    };
+
+    // Generate 30 days of history (skip some days randomly)
+    for (let i = 1; i <= 30; i++) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      if (Math.random() < 0.15) continue; // skip ~15% of days
+
+      const key = d.toISOString().slice(0, 10);
+      h[key] = {};
+
+      ['breakfast', 'lunch', 'dinner'].forEach(meal => {
+        if (Math.random() < 0.1) return; // skip ~10% of meals
+        h[key][meal] = {
+          pain: Math.floor(Math.random() * 10) + 1,
+          stress: Math.floor(Math.random() * 10) + 1,
+          food: foods[meal][Math.floor(Math.random() * foods[meal].length)],
+        };
+        if (meal === 'breakfast') {
+          h[key][meal].sleep = Math.floor(Math.random() * 10) + 1;
+        }
+      });
+
+      // ~20% chance of an extra check-in
+      if (Math.random() < 0.2) {
+        const notes = ['after snack', 'feeling off after gym', 'stomach cramps', 'felt nauseous', 'pain after ice cream'];
+        h[key].extras = [{
+          pain: Math.floor(Math.random() * 10) + 1,
+          stress: Math.floor(Math.random() * 10) + 1,
+          note: notes[Math.floor(Math.random() * notes.length)],
+          time: `${Math.floor(Math.random() * 12 + 10)}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`,
+        }];
+      }
+    }
+    return h;
+  }
+
+  // Init
+  renderHome();
+  renderCalendar();
+</script>
+
+</body>
+</html>
